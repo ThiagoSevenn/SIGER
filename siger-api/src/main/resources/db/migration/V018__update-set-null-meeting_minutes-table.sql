@@ -1,0 +1,4 @@
+ALTER TABLE bd_siger.tb_meeting_minutes
+ALTER COLUMN objectives DROP NOT NULL,
+ALTER COLUMN notes DROP NOT NULL,
+ALTER COLUMN decision DROP NOT NULL;

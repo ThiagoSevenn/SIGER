@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node -e \"const d=require\\('./angular.json'\\); console.log\\(JSON.stringify\\(d.projects.siger.architect.build.options, null, 2\\)\\)\")",
+      "Bash(find \"C:\\\\\\\\Users\\\\\\\\Julio Cesar\\\\\\\\Documents\\\\\\\\SIGER\\\\\\\\siger\" -maxdepth 2 -type f -name \"*.md\")",
+      "Bash(ls -la \"C:\\\\\\\\Users\\\\\\\\Julio Cesar\\\\\\\\Documents\\\\\\\\SIGER\\\\\\\\siger\")",
+      "Bash(find \"C:\\\\\\\\Users\\\\\\\\Julio Cesar\\\\\\\\Documents\\\\\\\\SIGER\\\\\\\\siger\\\\\\\\src\" -type d -name \"app\" -o -type d -name \"view\" -o -type d -name \"components\" -o -type d -name \"configuration\")",
+      "Bash(find \"C:\\\\\\\\Users\\\\\\\\Julio Cesar\\\\\\\\Documents\\\\\\\\SIGER\\\\\\\\siger\\\\\\\\src\\\\\\\\app\" -type f -name \"*.ts\")",
+      "Bash(ls *)",
+      "Bash(head *)",
+      "Bash(find *)",
+      "Bash(npx ng *)",
+      "Bash(node -e \"const tw = require\\('@tailwindcss/postcss'\\); console.log\\('plugin loaded:', typeof tw\\)\")",
+      "Bash(grep -v \"^$\")",
+      "Bash(node -e ' *)",
+      "Bash(npx tailwindcss *)",
+      "Bash(curl -s http://localhost:4200/styles.css)",
+      "Bash(taskkill /F /IM node.exe)",
+      "Bash(taskkill //F //IM node.exe)",
+      "Bash(xargs cat *)",
+      "Bash(npx tsc *)",
+      "Bash(git fetch *)",
+      "Bash(npm start *)",
+      "Bash(timeout 30 bash *)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:4200)",
+      "Bash(curl *)",
+      "Bash(mvn spring-boot:run)",
+      "Bash(timeout 60 bash *)",
+      "PowerShell(Get-Command *)",
+      "PowerShell(Start-Process -FilePath \"cmd.exe\" -ArgumentList \"/c\", \"cd /d `\"C:\\\\Users\\\\Julio Cesar\\\\Documents\\\\SIGER\\\\siger-api`\" && mvnw.cmd spring-boot:run > `\"C:\\\\Users\\\\Julio Cesar\\\\Documents\\\\SIGER\\\\backend.log`\" 2>&1\" -WindowStyle Hidden)",
+      "Bash(Get-Random)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Julio Cesar\\\\Documents\\\\SIGER\\\\siger\\\\src\" -Recurse -Directory)",
+      "Bash(Select-Object FullName)",
+      "PowerShell(Get-Process *)",
+      "PowerShell(Stop-Process *)"
+    ]
+  }
+}

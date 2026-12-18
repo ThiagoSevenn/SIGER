@@ -1,0 +1,336 @@
+<div class="flex flex-col min-h-full">
+    <app-toast />
+
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between px-7 py-5 border-b" style="background: var(--color-surface); border-color: var(--color-border)">
+    <div>
+        <h1 class="text-xl font-bold" style="color: var(--color-text-primary)">
+        {{ isEdit ? 'Editar Reunião' : 'Nova Reunião' }}
+        </h1>
+        <p class="text-sm mt-0.5" style="color: var(--color-text-muted)">Preencha os dados para {{ isEdit ? 'atualizar' : 'criar' }} a reunião</p>
+    </div>
+    <button (click)="goBack()" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium"
+        style="background: transparent; color: var(--color-text-secondary); border: 1px solid var(--color-border); cursor: pointer">
+        ← Voltar
+    </button>
+    </div>
+
+    <div class="p-7 max-w-2xl mx-auto w-full">
+
+    <!-- Steps indicator -->
+    <div class="flex gap-1 mb-8">
+        @for (s of steps; track s.i) {
+        <div class="flex-1 flex flex-col items-center gap-2">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all"
+                [style.background]="step() > s.i ? 'var(--color-success)' : step() === s.i ? 'var(--color-primary)' : 'var(--color-surface-light)'"
+                [style.color]="step() >= s.i ? '#fff' : 'var(--color-text-muted)'">
+            {{ step() > s.i ? '✓' : s.i }}
+            </div>
+            <span class="text-xs font-medium"
+                [style.color]="step() === s.i ? 'var(--color-text-primary)' : 'var(--color-text-muted)'">
+            {{ s.label }}
+            </span>
+            <div class="step-line w-full h-0.5 rounded"
+                [style.background]="step() > s.i ? 'var(--color-primary)' : 'var(--color-surface-light)'"></div>
+        </div>
+        }
+    </div>
+
+    <!-- Card -->
+    <div class="rounded-xl p-6" style="background: var(--color-surface); border: 1px solid var(--color-border)">
+
+        <!-- Step 1: Participantes -->
+        @if (step() === 1) {
+            <h3 class="text-base font-bold mb-2" style="color: var(--color-text-primary)">Participantes</h3>
+
+            @if (carregandoDias()) {
+                <p class="text-sm mt-3 mb-2" style="color: var(--color-text-secondary)">
+                Verificando dias em comum...
+                </p>
+            } @else if (diasEmComum() !== null) {
+                @if (diasEmComum()!.length === 0) {
+                <div class="flex items-center gap-2 px-3 py-2 mt-3 mb-2 rounded-md border text-sm"
+                    style="border-color: var(--color-danger, #dc2626); color: var(--color-danger, #dc2626);">
+                    <span>⚠️</span>
+                    <span>Os participantes não possuem dias em comum</span>
+                </div>
+                } @else {
+                <div class="flex items-center gap-2 px-3 py-2 mt-3 mb-2 rounded-md border text-sm"
+                    style="border-color: var(--color-border); color: var(--color-text-primary); background-color: var(--color-surface);">
+                    <span>📅</span>
+                    <span>Os participantes possuem em comum os dias: {{ diasEmComum()!.join(', ') }}</span>
+                </div>
+                }
+            }
+            
+
+        <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Buscar usuários</label>
+        <input [(ngModel)]="participantSearch" (input)="filterUsers()"
+            placeholder="Nome ou e-mail do participante..."
+            class="w-full px-3 py-2.5 mb-3" />
+
+        @if (userSuggestions().length > 0 && participantSearch) {
+            <div class="rounded-lg mb-4 overflow-hidden" style="border: 1px solid var(--color-border)">
+            @for (u of userSuggestions(); track u.id) {
+                <div (click)="addParticipant(u)"
+                    class="flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors"
+                    style="background: var(--color-surface-light)"
+                    onmouseenter="this.style.background='var(--color-surface-hover)'"
+                    onmouseleave="this.style.background='var(--color-surface-light)'">
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
+                        style="background: linear-gradient(135deg, #6366F1, #8B5CF6)">
+                    {{ initials(u.name) }}
+                </div>
+                <div>
+                    <div class="text-sm font-medium" style="color: var(--color-text-primary)">{{ u.name }}</div>
+                    <div class="text-xs" style="color: var(--color-text-muted)">{{ u.email }}</div>
+                </div>
+                <span class="ml-auto text-xs" style="color: var(--color-primary)">+ Adicionar</span>
+                </div>
+            }
+            </div>
+        }
+
+        @if (formParticipants.length > 0) {
+            <div class="flex flex-wrap gap-2 mb-4">
+            @for (p of formParticipants; track p.userId) {
+                <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium"
+                    style="background: var(--color-surface-light); border: 1px solid var(--color-border); color: var(--color-text-primary)">
+                <span class="w-5 h-5 rounded-full flex items-center justify-center text-white font-bold"
+                        style="background: linear-gradient(135deg, var(--color-primary), var(--color-primary-dark)); font-size: 9px">
+                    {{ initials(p.name) }}
+                </span>
+                {{ p.name }}
+                <select [(ngModel)]="p.role" class="border-0 bg-transparent text-xs py-0 px-1" style="color: var(--color-text-muted); background: transparent">
+                    <option value="PARTICIPANTE">Participante</option>
+                    <option value="ORGANIZADOR">Organizador</option>
+                    <option value="PALESTRANTE">Palestrante</option>
+                </select>
+                <button (click)="removeParticipant(p)" style="background: none; border: none; cursor: pointer; color: var(--color-text-muted)">✕</button>
+                </span>
+            }
+            </div>
+        } @else {
+            <div class="text-center py-8 rounded-lg mb-4" style="border: 1px dashed var(--color-border)">
+            <p class="text-sm" style="color: var(--color-text-muted)">Nenhum participante adicionado ainda.</p>
+            </div>
+        }
+        }
+
+        <!-- Step 2: Informações -->
+        @if (step() === 2) {
+        <h3 class="text-base font-bold mb-5" style="color: var(--color-text-primary)">Informações da Reunião</h3>
+
+        <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Título *</label>
+        <input [(ngModel)]="form.title" placeholder="Ex: Sprint Planning S4" class="w-full px-3 py-2.5 mb-4" />
+
+        <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Descrição</label>
+        <textarea [(ngModel)]="form.description" rows="3" placeholder="Descreva o objetivo da reunião..."
+            class="w-full px-3 py-2.5 mb-3 resize-y"></textarea>
+        @if (carregandoDias()) {
+            <p class="text-sm mb-2 justify-center" style="color: var(--color-text-secondary)">
+            Verificando dias em comum...
+            </p>
+        } @else if (diasEmComum() !== null) {
+            @if (diasEmComum()!.length === 0) {
+            <div class="flex items-center justify-center gap-2 px-3 py-2 mb-2 rounded-md border text-sm"
+                style="border-color: var(--color-danger, #dc2626); color: var(--color-danger, #dc2626);">
+                <span>⚠️</span>
+                <span>Os participantes não possuem dias em comum</span>
+            </div>
+            } @else {
+            <div class="flex items-center justify-center gap-2 px-3 py-2 mb-2 rounded-md border text-sm"
+                style="border-color: var(--color-border); color: var(--color-text-primary); text-align: center; opacity: 0.75; background-color: var(--color-surface);">
+                <span>💡 Escolha um destes dias: {{ diasEmComum()!.join(', ') }}</span>
+            </div>
+            }
+        }
+        <div class="flex gap-4">
+            <div class="flex-1">
+                <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Data *</label>
+                <input type="date" [(ngModel)]="formDate" (ngModelChange)="aoAlterarData($event)" class="w-full px-3 py-2.5 mb-4" />
+                </div>
+            <div class="flex-1 relative" #horarioWrapper>
+            <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">
+                Horário *
+            </label>
+
+            <!-- Gatilho -->
+            <button
+                type="button"
+                (click)="toggleDropdown()"
+                [disabled]="horariosDisponiveis.length === 0"
+                class="w-full h-10 px-3 flex items-center justify-between rounded-md border text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                style="
+                border-color: var(--color-border);
+                background-color: var(--color-surface);
+                "
+                [style.color]="formTime ? 'var(--color-text-primary)' : 'var(--color-text-secondary)'"
+            >
+                <span>
+                {{ formTime || (horariosDisponiveis.length ? 'Selecione um horário' : 'Selecione uma data primeiro') }}
+                </span>
+                <span class="transition-transform" [class.rotate-180]="dropdownAberto">▾</span>
+            </button>
+
+            <!-- Lista suspensa -->
+            @if (dropdownAberto) {
+                <div
+                class="absolute left-0 right-0 mt-1 z-20 max-h-52 overflow-y-auto rounded-md border"
+                style="
+                    border-color: var(--color-border);
+                    background-color: var(--color-surface);
+                "
+                >
+                @for (horario of horariosDisponiveis; track horario) {
+                    <button
+                    type="button"
+                    (click)="selecionarHorario(horario); dropdownAberto = false"
+                    class="w-full px-3 py-2.5 text-left text-sm flex justify-between items-center transition-colors hover:opacity-80"
+                    [style.background-color]="formTime === horario ? 'var(--color-primary)' : 'transparent'"
+                    [style.color]="formTime === horario ? '#ffffff' : 'var(--color-text-primary)'"
+                    >
+                    {{ horario }}
+                    @if (formTime === horario) {
+                        <span>✓</span>
+                    }
+                    </button>
+                }
+                </div>
+            }
+            </div>
+            <div class="flex-1">
+            <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Duração (min) *</label>
+            <input type="number" [(ngModel)]="form.duration" placeholder="60" min="1" class="w-full px-3 py-2.5 mb-4" />
+            </div>
+        </div>
+
+        <div class="flex gap-4">
+            <div class="flex-1">
+            <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Local *</label>
+            <input [(ngModel)]="form.location" placeholder="Sala ou link da reunião" class="w-full px-3 py-2.5 mb-4" />
+            </div>
+            <div class="flex-1">
+                <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Modalidade *</label>
+                <div class="flex items-center gap-6 py-2.5 mb-4">
+                    <label class="flex items-center gap-2 cursor-pointer text-sm" style="color: var(--color-text-primary)">
+                        <input type="radio" name="modalidade" [value]="true" [(ngModel)]="form.isPresent" class="w-4 h-4" />
+                        Presencial
+                    </label>
+                    
+                    <label class="flex items-center gap-2 cursor-pointer text-sm" style="color: var(--color-text-primary)">
+                        <input type="radio" name="modalidade" [value]="false" [(ngModel)]="form.isPresent" class="w-4 h-4" />
+                        Remoto
+                    </label>
+                </div>
+            </div>
+        </div>
+        }
+
+        <!-- Step 3: Pautas -->
+        @if (step() === 3) {
+        <h3 class="text-base font-bold mb-5" style="color: var(--color-text-primary)">Pautas da Reunião</h3>
+
+        <div class="flex flex-col gap-2 mb-4">
+            @for (t of formTopics; track $index; let i = $index) {
+            <div class="topic-row flex items-center gap-3 p-3 rounded-lg"
+                    style="background: var(--color-surface-light); border: 1px solid var(--color-border)">
+                <div class="w-6 h-6 rounded flex items-center justify-center text-xs font-bold shrink-0"
+                    style="background: var(--color-surface-hover); color: var(--color-text-muted)">
+                {{ i + 1 }}
+                </div>
+                <div class="flex-1 min-w-0">
+                <input [(ngModel)]="t.title" placeholder="Título da pauta"
+                    class="w-full px-2 py-1 text-sm"
+                    style="background: transparent; border: none; color: var(--color-text-primary)" />
+                </div>
+                <select
+                    [(ngModel)]="t.responsibleParticipantId"
+                    name="responsibleParticipant-{{ i }}"
+                    class="px-2 py-1.5 text-xs rounded-lg"
+                    style="background: var(--color-surface-hover); border: 1px solid var(--color-border); color: var(--color-text-secondary)"
+                >
+                    <option [ngValue]="null">Sem responsável</option>
+
+                    @for (participant of formParticipants; track participant.userId) {
+                        <option [ngValue]="participant.userId">
+                            {{ participant.name || participant.email || 'Usuário sem nome' }}
+                        </option>
+                    }
+                </select>
+                <select [(ngModel)]="t.priority" class="px-2 py-1 text-xs rounded-lg"
+                style="background: var(--color-surface-hover); border: 1px solid var(--color-border); color: var(--color-text-secondary)">
+                <option value="ALTA">Alta</option>
+                <option value="MEDIA">Média</option>
+                <option value="BAIXA">Baixa</option>
+                </select>
+                <div class="flex items-center gap-1">
+                <input type="number" [(ngModel)]="t.timer" min="1" placeholder="min"
+                    class="w-14 px-2 py-1 text-xs text-center"
+                    style="background: var(--color-surface-hover); border: 1px solid var(--color-border); color: var(--color-text-secondary)" />
+                <span class="text-xs" style="color: var(--color-text-muted)">min</span>
+                </div>
+                <button (click)="removeTopic(i)" class="btn-danger-sm px-2 py-1 rounded text-xs"
+                style="background: rgba(239,68,68,0.1); color: var(--color-danger); border: 1px solid rgba(239,68,68,0.2); cursor: pointer">
+                🗑
+                </button>
+            </div>
+            } @empty {
+            <div class="text-center py-8 rounded-lg" style="border: 1px dashed var(--color-border)">
+                <p class="text-sm" style="color: var(--color-text-muted)">Nenhuma pauta adicionada ainda.</p>
+            </div>
+            }
+        </div>
+
+        <button (click)="addTopic()" class="w-full py-2.5 rounded-lg text-sm font-semibold" [disabled]="bloquearAdicionarPauta"
+            style="background: var(--color-surface-light); color: var(--color-text-secondary); border: 1px solid var(--color-border); cursor: pointer">
+            + Adicionar Pauta
+        </button>
+        }
+
+        <!-- Step 4: Revisão -->
+        @if (step() === 4) {
+        <h3 class="text-base font-bold mb-5" style="color: var(--color-text-primary)">Revisão</h3>
+        <div class="flex flex-col gap-4">
+            @for (row of reviewRows; track row.key) {
+            <div class="flex justify-between items-center py-2.5 border-b" style="border-color: var(--color-border)">
+                <span class="text-sm" style="color: var(--color-text-muted)">{{ row.key }}</span>
+                <span class="text-sm font-semibold" style="color: var(--color-text-primary)">{{ row.value }}</span>
+            </div>
+            }
+        </div>
+        <div class="mt-5 p-4 rounded-xl flex items-center gap-3"
+                style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25)">
+            <span class="text-xl">✅</span>
+            <span class="text-sm font-semibold" style="color: var(--color-success)">
+            Tudo certo! Clique em "{{ isEdit ? 'Salvar' : 'Criar Reunião' }}" para confirmar.
+            </span>
+        </div>
+        }
+
+        <!-- Navigation -->
+        <div class="flex justify-between mt-8 pt-5 border-t" style="border-color: var(--color-border)">
+        <button (click)="prev()" [style.visibility]="step() === 1 ? 'hidden' : 'visible'"
+            class="px-5 py-2.5 rounded-lg text-sm font-medium"
+            style="background: var(--color-surface-light); color: var(--color-text-secondary); border: 1px solid var(--color-border); cursor: pointer">
+            ← Anterior
+        </button>
+        @if (step() < 4) {
+            <button (click)="next()" [disabled]="!canAdvance"
+            class="btn-primary px-5 py-2.5 rounded-lg text-sm font-semibold"
+            [style.opacity]="canAdvance ? '1' : '0.5'"
+            style="background: var(--color-primary); color: #000; border: none; cursor: pointer">
+            Próximo →
+            </button>
+        } @else {
+            <button (click)="submit()" [disabled]="saving()"
+            class="btn-primary flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold"
+            [style.opacity]="saving() ? '0.7' : '1'"
+            style="background: var(--color-primary); color: #000; border: none; cursor: pointer">
+            {{ saving() ? 'Salvando...' : (isEdit ? '💾 Salvar' : '🚀 Criar Reunião') }}
+            </button>
+        }
+        </div>
+    </div>
+    </div>
+</div>

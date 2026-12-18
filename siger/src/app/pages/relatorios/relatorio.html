@@ -1,0 +1,206 @@
+<div class="flex flex-col min-h-full">
+    <app-toast />
+
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between px-7 py-5 border-b"
+        style="background: var(--color-surface); border-color: var(--color-border)">
+    <div>
+        <h1 class="text-xl font-bold" style="color: var(--color-text-primary)">Relatórios</h1>
+        <p class="text-sm mt-0.5" style="color: var(--color-text-muted)">Indicadores e análises do sistema</p>
+    </div>
+    <div class="flex items-center gap-2">
+        <div class="flex items-center gap-3 py-2.5 mb-4">
+                <button class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold"
+                    style="background: var(--color-surface-light); color: var(--color-text-primary); border: 1px solid var(--color-border); cursor: pointer"
+                    [disabled]="loading()"
+                    (click)="recarregar()"
+                    title="Recarregar indicadores">
+                    ↻ Atualizar
+                </button>
+                <button class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold"
+                        style="background: var(--color-surface-light); color: var(--color-text-primary); border: 1px solid var(--color-border); cursor: pointer"
+                        (click)="exportPdf()">
+                    ⬇ Exportar PDF
+                </button>
+                <label class="flex items-center gap-2 cursor-pointer text-sm" style="color: var(--color-text-primary)">
+                    <input type="radio" name="modalidade" [value]="true" [(ngModel)]="comGraficos" class="w-4 h-4" />
+                    Com gráficos
+                </label>
+                
+                <label class="flex items-center gap-2 cursor-pointer text-sm" style="color: var(--color-text-primary)">
+                    <input type="radio" name="modalidade" [value]="false" [(ngModel)]="comGraficos" class="w-4 h-4" />
+                    Sem gráficos
+                </label>
+        </div>
+    </div>
+    </div>
+
+    @if (loading() && !loaded()) {
+    <div class="flex items-center justify-center py-20 gap-3">
+        <div class="spinner w-5 h-5 rounded-full border-2"
+            style="border-color: var(--color-primary); border-top-color: transparent"></div>
+        <span class="text-sm" style="color: var(--color-text-muted)">Carregando relatórios...</span>
+    </div>
+    } @else {
+    <div class="p-7">
+
+        @if (error()) {
+        <div class="rounded-xl px-4 py-3 mb-5 text-sm flex items-center justify-between"
+             style="background: rgba(239,68,68,0.10); border: 1px solid rgba(239,68,68,0.35); color: var(--color-text-primary)">
+            <span>Não foi possível carregar os indicadores. {{ error() }}</span>
+            <button class="text-xs font-semibold px-2 py-1 rounded"
+                    style="color: var(--color-primary); background: transparent; border: none; cursor: pointer"
+                    (click)="recarregar()">Tentar novamente</button>
+        </div>
+        }
+
+        <!-- Stat Cards -->
+        <div class="grid gap-4 mb-6" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr))">
+        <div class="card rounded-xl p-5">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl mb-4"
+                style="background: rgba(6,182,212,0.12)">📅</div>
+            <div class="text-3xl font-black mb-1" style="color: var(--color-text-primary); letter-spacing: -1px">
+            {{ totalMeetings() }}
+            </div>
+            <div class="text-xs" style="color: var(--color-text-muted)">Total de reuniões</div>
+        </div>
+
+        <div class="card rounded-xl p-5">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl mb-4"
+                style="background: rgba(16,185,129,0.12)">👥</div>
+            <div class="text-3xl font-black mb-1" style="color: var(--color-text-primary); letter-spacing: -1px">
+            {{ attendanceBackend() !== null ? (attendanceBackend()! | number:'1.0-0') + '%' : '—' }}
+            </div>
+            <div class="text-xs" style="color: var(--color-text-muted)">Taxa média de presença</div>
+        </div>
+
+        <div class="card rounded-xl p-5">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl mb-4"
+                style="background: rgba(245,158,11,0.12)">⏱</div>
+            <div class="text-3xl font-black mb-1" style="color: var(--color-text-primary); letter-spacing: -1px">
+            {{ avgDuration() !== null ? avgDuration() + ' min' : '—' }}
+            </div>
+            <div class="text-xs" style="color: var(--color-text-muted)">Tempo médio</div>
+        </div>
+
+        <div class="card rounded-xl p-5">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center text-xl mb-4"
+                style="background: rgba(139,92,246,0.12)">📈</div>
+            <div class="text-3xl font-black mb-1" style="color: var(--color-text-primary); letter-spacing: -1px">
+            {{ taxaConclusao() !== null ? (taxaConclusao()! | number:'1.0-0') + '%' : '—' }}
+            </div>
+            <div class="text-xs" style="color: var(--color-text-muted)">Taxa de conclusão</div>
+        </div>
+        </div>
+
+        @if (semDados()) {
+        <div class="card rounded-xl p-10 text-center mb-5">
+            <div class="text-3xl mb-2">📊</div>
+            <p class="text-sm" style="color: var(--color-text-muted)">
+                Ainda não há reuniões cadastradas — os gráficos aparecem assim que houver dados.
+            </p>
+        </div>
+        } @else {
+
+        <!-- Linha 1: reuniões por mês (barras) + distribuição de status (rosca) -->
+        <div class="flex gap-5 mb-5 flex-wrap">
+        <div class="card rounded-xl p-5" style="flex: 2; min-width: 340px">
+            <div class="flex items-baseline justify-between mb-4">
+                <h3 class="text-sm font-bold" style="color: var(--color-text-primary)">Reuniões por Mês</h3>
+                <span class="text-xs" style="color: var(--color-text-muted)">últimos 12 meses</span>
+            </div>
+            <app-chart type="bar" [data]="reunioesPorMesData()" [options]="reunioesPorMesOptions"
+                       [height]="240" ariaLabel="Gráfico de barras: reuniões por mês nos últimos 12 meses" />
+        </div>
+
+        <div class="card rounded-xl p-5" style="flex: 1; min-width: 300px">
+            <h3 class="text-sm font-bold mb-4" style="color: var(--color-text-primary)">Distribuição de Status</h3>
+            <div class="flex items-center gap-5">
+                <div class="relative shrink-0" style="width: 150px">
+                    <app-chart type="doughnut" [data]="statusData()" [options]="statusOptions"
+                               [height]="150" ariaLabel="Gráfico de rosca: distribuição das reuniões por status" />
+                    <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                        <span class="text-lg font-black" style="color: var(--color-text-primary)">{{ totalMeetings() }}</span>
+                        <span class="text-[9px]" style="color: var(--color-text-muted)">total</span>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-2.5">
+                    @for (item of statusLegend(); track item.key) {
+                    <div class="flex items-center gap-2">
+                        <div class="w-2.5 h-2.5 rounded-sm shrink-0" [style.background]="item.color"></div>
+                        <span class="text-xs w-24" style="color: var(--color-text-secondary)">{{ item.label }}</span>
+                        <span class="text-xs font-bold" style="color: var(--color-text-primary)">{{ item.count }}</span>
+                    </div>
+                    }
+                </div>
+            </div>
+        </div>
+        </div>
+
+        <!-- Linha 2: comparecimento (linha) + duração média (linha) -->
+        <div class="flex gap-5 mb-5 flex-wrap">
+        <div class="card rounded-xl p-5" style="flex: 1; min-width: 300px">
+            <div class="flex items-baseline justify-between mb-4">
+                <h3 class="text-sm font-bold" style="color: var(--color-text-primary)">Taxa de Comparecimento</h3>
+                <span class="text-xs" style="color: var(--color-text-muted)">% por mês · reuniões concluídas</span>
+            </div>
+            <app-chart type="line" [data]="comparecimentoData()" [options]="comparecimentoOptions"
+                       [height]="220" ariaLabel="Gráfico de linha: taxa de comparecimento por mês" />
+        </div>
+
+        <div class="card rounded-xl p-5" style="flex: 1; min-width: 300px">
+            <div class="flex items-baseline justify-between mb-4">
+                <h3 class="text-sm font-bold" style="color: var(--color-text-primary)">Duração Média</h3>
+                <span class="text-xs" style="color: var(--color-text-muted)">minutos por mês</span>
+            </div>
+            <app-chart type="line" [data]="duracaoData()" [options]="duracaoOptions"
+                       [height]="220" ariaLabel="Gráfico de linha: duração média das reuniões por mês" />
+        </div>
+        </div>
+
+        <!-- Linha 3: tarefas por status (barras) + heatmap -->
+        <div class="flex gap-5 mb-5 flex-wrap">
+        <div class="card rounded-xl p-5" style="flex: 1; min-width: 280px">
+            <div class="flex items-baseline justify-between mb-4">
+                <h3 class="text-sm font-bold" style="color: var(--color-text-primary)">Tarefas por Status</h3>
+                <span class="text-xs" style="color: var(--color-text-muted)">{{ totalTarefas() }} no total</span>
+            </div>
+            <app-chart type="bar" [data]="tarefasData()" [options]="tarefasOptions"
+                       [height]="220" ariaLabel="Gráfico de barras: tarefas por status" />
+        </div>
+
+        <div class="card rounded-xl p-5" style="flex: 2; min-width: 340px">
+            <h3 class="text-sm font-bold mb-4" style="color: var(--color-text-primary)">Mapa de Calor — Frequência por Horário</h3>
+            <div style="overflow-x: auto">
+                <div style="display: grid; grid-template-columns: 44px repeat(10, 1fr); gap: 3px; min-width: 500px">
+                <div></div>
+                @for (h of hours; track h) {
+                    <div class="text-center text-[10px] pb-1" style="color: var(--color-text-muted)">{{ h }}</div>
+                }
+                @for (row of heatmapRows(); track row.day) {
+                    <div class="flex items-center text-xs font-semibold" style="color: var(--color-text-secondary)">{{ row.day }}</div>
+                    @for (cell of row.cells; track $index) {
+                    <div class="heat-cell"
+                            style="height: 28px"
+                            [style.background]="'rgba(6,182,212,' + (cell.ratio * 0.7 + 0.05) + ')'"
+                            [title]="row.day + ' ' + hours[$index] + ' — ' + cell.count + ' reuniã' + (cell.count === 1 ? 'o' : 'es')">
+                    </div>
+                    }
+                }
+                </div>
+            </div>
+            <div class="flex items-center gap-2 mt-3 justify-end">
+                <span class="text-xs" style="color: var(--color-text-muted)">Baixo</span>
+                @for (step of heatLegend; track $index) {
+                <div class="rounded" style="width: 18px; height: 14px"
+                        [style.background]="'rgba(6,182,212,' + step + ')'"></div>
+                }
+                <span class="text-xs" style="color: var(--color-text-muted)">Alto</span>
+            </div>
+        </div>
+        </div>
+
+        }
+    </div>
+    }
+</div>

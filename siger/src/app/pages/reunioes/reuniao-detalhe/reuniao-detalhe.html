@@ -1,0 +1,427 @@
+<div class="flex flex-col min-h-full">
+    <app-toast />
+
+    <!-- Top Bar -->
+    @if (meeting()) {
+    <div class="flex items-center justify-between px-7 py-5 border-b" style="background: var(--color-surface); border-color: var(--color-border)">
+        <div>
+        <h1 class="text-xl font-bold" style="color: var(--color-text-primary)">{{ meeting()!.title }}</h1>
+        <p class="text-sm mt-0.5" style="color: var(--color-text-muted)">
+            {{ formatDate(meeting()!.estimatedMeetingDate) }} · {{ formatTime(meeting()!.estimatedMeetingDate) }}
+        </p>
+        </div>
+        <div class="flex items-center gap-2">
+        <button (click)="goBack()" class="px-4 py-2 rounded-lg text-sm font-medium"
+            style="background: transparent; color: var(--color-text-secondary); border: 1px solid var(--color-border); cursor: pointer">
+            ← Voltar
+        </button>
+        @if (podecriarReuniao()) {
+            @if(meeting()!.status === 'NAO_INICIADO'){
+                <button (click)="goEdit()" class="px-4 py-2 rounded-lg text-sm font-medium"
+                    style="background: var(--color-surface-light); color: var(--color-text-primary); border: 1px solid var(--color-border); cursor: pointer">
+                    ✏️ Editar
+                </button>
+            }
+            <button (click)="showDeleteModal.set(true)" class="px-4 py-2 rounded-lg text-sm font-semibold"
+                style="background: rgba(239,68,68,0.1); color: var(--color-danger); border: 1px solid rgba(239,68,68,0.2); cursor: pointer">
+                🗑 Excluir
+            </button>
+        }
+        </div>
+    </div>
+    }
+
+    <!-- Loading -->
+    @if (loading()) {
+    <div class="flex items-center justify-center py-24 gap-3">
+        <div class="spinner w-5 h-5 rounded-full border-2"
+            style="border-color: var(--color-primary); border-top-color: transparent"></div>
+        <span class="text-sm" style="color: var(--color-text-muted)">Carregando reunião...</span>
+    </div>
+    } @else if (meeting()) {
+    <div class="p-7">
+
+        <!-- Quick info cards -->
+        <div class="grid grid-cols-4 gap-4 mb-6">
+        <div class="rounded-xl p-4 flex items-center gap-3" style="background: var(--color-surface); border: 1px solid var(--color-border)">
+            <span class="text-xl">🕐</span>
+            <div>
+            <div class="text-xs" style="color: var(--color-text-muted)">Duração</div>
+            <div class="text-sm font-semibold" style="color: var(--color-text-primary)">{{ meeting()!.duration }} min</div>
+            </div>
+        </div>
+        <div class="rounded-xl p-4 flex items-center gap-3" style="background: var(--color-surface); border: 1px solid var(--color-border)">
+            <span class="text-xl">📍</span>
+            <div>
+            <div class="text-xs" style="color: var(--color-text-muted)">Local</div>
+            <div class="text-sm font-semibold" style="color: var(--color-text-primary)">{{ meeting()!.location }}</div>
+            </div>
+        </div>
+        <div class="rounded-xl p-4 flex items-center gap-3" style="background: var(--color-surface); border: 1px solid var(--color-border)">
+            <span class="text-xl">👥</span>
+            <div>
+            <div class="text-xs" style="color: var(--color-text-muted)">Participantes</div>
+            <div class="text-sm font-semibold" style="color: var(--color-text-primary)">
+                {{ confirmedCount() }}/{{ participants().length }} confirmados
+            </div>
+            </div>
+        </div>
+        <div class="rounded-xl p-4 flex items-center gap-3" style="background: var(--color-surface); border: 1px solid var(--color-border)">
+            <span class="text-xl">📋</span>
+            <div>
+            <div class="text-xs" style="color: var(--color-text-muted)">Pautas</div>
+            <div class="text-sm font-semibold" style="color: var(--color-text-primary)">
+                {{ concludedCount() }}/{{ topics().length }} concluídas
+            </div>
+            </div>
+        </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex gap-0 border-b mb-5" style="border-color: var(--color-border)">
+        @for (tab of tabs; track tab.id) {
+            <button class="tab-btn px-5 py-2.5 text-sm font-medium"
+            [style.color]="activeTab() === tab.id ? 'var(--color-primary)' : 'var(--color-text-muted)'"
+            [style.borderBottom]="activeTab() === tab.id ? '2px solid var(--color-primary)' : '2px solid transparent'"
+            style="background: transparent; border-top: none; border-left: none; border-right: none; cursor: pointer; margin-bottom: -1px"
+            (click)="activeTab.set(tab.id)">
+            {{ tab.label }}
+            </button>
+        }
+        </div>
+
+        <!-- Tab: Detalhes -->
+        @if (activeTab() === 'info') {
+        <div class="rounded-xl p-5" style="background: var(--color-surface); border: 1px solid var(--color-border)">
+            <div class="flex items-center gap-3 mb-4">
+            <h3 class="text-base font-bold" style="color: var(--color-text-primary)">Descrição</h3>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold"
+                    [style.background]="statusBg(meeting()!.status!)"
+                    [style.color]="statusColor(meeting()!.status!)">
+                {{ statusLabel(meeting()!.status!) }}
+            </span>
+            </div>
+            <p class="text-sm leading-relaxed" style="color: var(--color-text-secondary)">
+            {{ meeting()!.description || 'Sem descrição.' }}
+            </p>
+            @if (meeting()!.organizerName) {
+            <div class="mt-5 pt-4 border-t flex items-center gap-3" style="border-color: var(--color-border)">
+                <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white"
+                    style="background: linear-gradient(135deg, #6366F1, #8B5CF6)">
+                {{ initials(meeting()!.organizerName!) }}
+                </div>
+                <div>
+                <div class="text-xs" style="color: var(--color-text-muted)">Organizado por</div>
+                <div class="text-sm font-semibold" style="color: var(--color-text-primary)">{{ meeting()!.organizerName }}</div>
+                </div>
+            </div>
+            }
+        </div>
+        }
+
+        <!-- Tab: Participantes -->
+        @if (activeTab() === 'participants') {
+        <div class="rounded-xl p-5" style="background: var(--color-surface); border: 1px solid var(--color-border)">
+            <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold" style="color: var(--color-text-primary)">
+                Participantes ({{ participants().length }})
+            </h3>
+            </div>
+            @if (loadingParticipants()) {
+            <div class="flex items-center gap-2 py-6" style="color: var(--color-text-muted)">
+                <div class="spinner w-4 h-4 rounded-full border-2" style="border-color: var(--color-primary); border-top-color: transparent"></div>
+                <span class="text-sm">Carregando participantes...</span>
+            </div>
+            } @else {
+            <div class="flex flex-col gap-2">
+                @for (p of participants(); track p.id; let i = $index) {
+                <div class="participant-row flex items-center gap-3 px-4 py-3 rounded-lg"
+                        style="background: var(--color-surface-light)">
+                    <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
+                        [style.background]="avatarGradient(i)">
+                    {{ initials(p.user.name ?? '') }}
+                    </div>
+                    <div class="flex-1">
+                    <div class="text-sm font-semibold" style="color: var(--color-text-primary)">
+                        {{ p.user.name || p.user.email || 'Usuário #' + p.user.id }}
+                    </div>
+                    <div class="text-xs" style="color: var(--color-text-muted)">{{ roleLabel(p.role) }}</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold"
+                        [style.background]="participationBg(p.participation)"
+                        [style.color]="participationColor(p.participation)">
+                    {{ participationLabel(p.participation) }}
+                    </span>
+                </div>
+                } @empty {
+                <div class="text-center py-10">
+                    <p class="text-sm" style="color: var(--color-text-muted)">Nenhum participante cadastrado.</p>
+                </div>
+                }
+            </div>
+            }
+        </div>
+        }
+
+        <!-- Tab: Pautas -->
+        @if (activeTab() === 'topics') {
+        <div class="rounded-xl p-5" style="background: var(--color-surface); border: 1px solid var(--color-border)">
+            <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold" style="color: var(--color-text-primary)">Pautas</h3>
+            </div>
+            @if (loadingTopics()) {
+            <div class="flex items-center gap-2 py-6" style="color: var(--color-text-muted)">
+                <div class="spinner w-4 h-4 rounded-full border-2" style="border-color: var(--color-primary); border-top-color: transparent"></div>
+                <span class="text-sm">Carregando pautas...</span>
+            </div>
+            } @else {
+            <div class="flex flex-col gap-2">
+                @for (t of topics(); track t.id; let i = $index) {
+                <div class="topic-row flex items-center gap-3 p-4 rounded-xl"
+                        style="background: var(--color-surface-light)"
+                        [style.border]="t.concluded ? '1px solid rgba(16,185,129,0.3)' : '1px solid var(--color-border)'">
+                    <button 
+                    class="w-7 h-7 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+                    [style.background]="t.concluded ? 'var(--color-success)' : 'var(--color-surface-hover)'"
+                    style="border: none">
+                    @if (t.concluded) {
+                        <span class="text-xs text-white font-bold">✓</span>
+                    } @else {
+                        <span class="text-xs font-bold" style="color: var(--color-text-muted)">{{ i + 1 }}</span>
+                    }
+                    </button>
+                    <div class="flex-1">
+                    <div class="text-sm font-semibold"
+                            [style.color]="t.concluded ? 'var(--color-text-muted)' : 'var(--color-text-primary)'"
+                            [style.textDecoration]="t.concluded ? 'line-through' : 'none'">
+                        {{ t.title }}
+                    </div>
+                    <div class="flex items-center gap-3 mt-1">
+                        <span class="px-2 py-0.5 rounded-full text-xs font-semibold"
+                            [style.background]="priorityBg(t.priority)"
+                            [style.color]="priorityColor(t.priority)">
+                        {{ t.priority }}
+                        </span>
+                        @if (t.time) {
+                        <span class="text-xs flex items-center gap-1" style="color: var(--color-text-muted)">
+                            ⏱ {{ t.time }} min
+                        </span>
+                        }
+                    </div>
+                    </div>
+                </div>
+                } @empty {
+                <div class="text-center py-10">
+                    <p class="text-sm" style="color: var(--color-text-muted)">Nenhuma pauta cadastrada.</p>
+                </div>
+                }
+            </div>
+            }
+        </div>
+        }
+
+        <!-- Tab: Ata -->
+        @if (activeTab() === 'minutes') {
+        <div class="flex gap-5 flex-wrap">
+            <div class="flex-1 min-w-80 rounded-xl p-5" style="background: var(--color-surface); border: 1px solid var(--color-border)">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold" style="color: var(--color-text-primary)">Ata da Reunião</h3>
+                <div class="flex gap-2">
+                @if (podecriarReuniao()) {
+                    <button (click)="summaryAi()" class="px-3 py-1.5 rounded-lg text-xs font-semibold"
+                        style="background: var(--color-surface-light); color: var(--color-text-secondary); border: 1px solid var(--color-border); cursor: pointer">
+                        ⚡ Resumo IA
+                   </button>
+                }
+                <button (click)="exportPdf()" class="px-3 py-1.5 rounded-lg text-xs font-semibold"
+                    style="background: var(--color-surface-light); color: var(--color-text-secondary); border: 1px solid var(--color-border); cursor: pointer">
+                    📥 Exportar PDF
+                </button>
+                </div>
+            </div>
+
+            @if (loadingMinutes()) {
+                <div class="flex items-center gap-2 py-6" style="color: var(--color-text-muted)">
+                <div class="spinner w-4 h-4 rounded-full border-2" style="border-color: var(--color-primary); border-top-color: transparent"></div>
+                <span class="text-sm">Carregando ata...</span>
+                </div>
+            } @else {
+                <div class="flex flex-col gap-4 mb-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Objetivos</label>
+                    <input [(ngModel)]="minutesForm.objectives" placeholder="Objetivos da reunião..."
+                    class="w-full px-3 py-2 rounded-lg text-sm" [readonly] = !podecriarReuniao()
+                    style="background: var(--color-surface-light); border: 1px solid var(--color-border); color: var(--color-text-primary); outline: none" />
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Notas</label>
+                    <textarea [(ngModel)]="minutesForm.notes" rows="4" placeholder="Notas e observações da reunião..."
+                    class="w-full px-3 py-2 rounded-lg text-sm resize-y" [readonly] = !podecriarReuniao()
+                    style="background: var(--color-surface-light); border: 1px solid var(--color-border); color: var(--color-text-primary); outline: none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Decisões</label>
+                    <textarea [(ngModel)]="minutesForm.decision" rows="3" placeholder="Decisões tomadas na reunião..."
+                    class="w-full px-3 py-2 rounded-lg text-sm resize-y" [readonly] = !podecriarReuniao()
+                    style="background: var(--color-surface-light); border: 1px solid var(--color-border); color: var(--color-text-primary); outline: none"></textarea>
+                </div>
+                </div>
+                @if (podecriarReuniao()) {
+                    <button (click)="saveMinutes()" [disabled]="savingMinutes()"
+                        class="px-4 py-2 rounded-lg text-sm font-semibold"
+                        [style.opacity]="savingMinutes() ? '0.7' : '1'"
+                        style="background: var(--color-primary); color: #000; border: none; cursor: pointer">
+                        {{ savingMinutes() ? 'Salvando...' : '💾 Salvar Ata' }}
+                    </button>
+                }
+            }
+            </div>
+
+            <div class="rounded-xl p-5" style="min-width: 220px; background: var(--color-surface); border: 1px solid var(--color-border)">
+            <h4 class="text-sm font-bold mb-4" style="color: var(--color-text-primary)">Histórico de Versões</h4>
+            <div class="flex flex-col gap-3">
+                @for (v of minutesHistory(); track $index; let i = $index) {
+                <div class="flex items-center gap-3 pb-3 border-b" style="border-color: var(--color-border)">
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0"
+                        [style.background]="i === 0 ? 'rgba(6,182,212,0.15)' : 'var(--color-surface-light)'"
+                        [style.color]="i === 0 ? 'var(--color-primary)' : 'var(--color-text-muted)'">
+                    v{{ minutesHistory().length - i }}
+                    </div>
+                    <div class="flex-1">
+                    <div class="text-xs font-semibold" style="color: var(--color-text-primary)">{{ v.author }}</div>
+                    <div class="text-xs" style="color: var(--color-text-muted)">{{ v.date }}</div>
+                    </div>
+                </div>
+                } @empty {
+                <p class="text-xs" style="color: var(--color-text-muted)">Nenhuma versão salva ainda.</p>
+                }
+            </div>
+            </div>
+        </div>
+        }
+
+        <!-- Tab: Tarefas -->
+        @if (activeTab() === 'tasks') {
+        <div class="rounded-xl p-5" style="background: var(--color-surface); border: 1px solid var(--color-border)">
+            <div class="flex items-center justify-between mb-4">
+            <h3 class="text-base font-bold" style="color: var(--color-text-primary)">
+                Tarefas da Reunião ({{ tasks().length }})
+            </h3>
+            <button (click)="openTaskModal()"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold"
+                style="background: var(--color-primary); color: #000; border: none; cursor: pointer">
+                + Nova Tarefa
+            </button>
+            </div>
+            @if (loadingTasks()) {
+            <div class="flex items-center gap-2 py-6" style="color: var(--color-text-muted)">
+                <div class="spinner w-4 h-4 rounded-full border-2" style="border-color: var(--color-primary); border-top-color: transparent"></div>
+                <span class="text-sm">Carregando tarefas...</span>
+            </div>
+            } @else {
+            <div class="flex flex-col gap-2">
+                @for (t of tasks(); track t.id) {
+                <div class="flex items-center gap-3 p-4 rounded-xl"
+                        style="background: var(--color-surface-light); border: 1px solid var(--color-border)">
+                    <span class="text-lg shrink-0">
+                    {{ t.status === 'CONCLUIDO' ? '✅' : t.status === 'EM_ANDAMENTO' ? '🔄' : '⬜' }}
+                    </span>
+                    <div class="flex-1">
+                    <div class="text-sm font-semibold"
+                            [style.color]="t.status === 'CONCLUIDO' ? 'var(--color-text-muted)' : 'var(--color-text-primary)'"
+                            [style.textDecoration]="t.status === 'CONCLUIDO' ? 'line-through' : 'none'">
+                        {{ t.title }}
+                    </div>
+                    <div class="text-xs mt-1 flex items-center gap-3" style="color: var(--color-text-muted)">
+                        @if (t.assignee?.name) {
+                        <span>👤 {{ t.assignee!.name }}</span>
+                        }
+                        @if (t.dueDate) {
+                        <span>🕐 Prazo: {{ formatShortDate(t.dueDate) }}</span>
+                        }
+                    </div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold"
+                        [style.background]="taskStatusBg(t.status)"
+                        [style.color]="taskStatusColor(t.status)">
+                    {{ taskStatusLabel(t.status) }}
+                    </span>
+                </div>
+                } @empty {
+                <div class="text-center py-10">
+                    <div class="text-4xl mb-3">✅</div>
+                    <p class="font-medium mb-1" style="color: var(--color-text-secondary)">Nenhuma tarefa criada.</p>
+                    <p class="text-sm" style="color: var(--color-text-muted)">Clique em "+ Nova Tarefa" para adicionar.</p>
+                </div>
+                }
+            </div>
+            }
+        </div>
+        }
+
+    </div>
+    }
+</div>
+
+<!-- Modal Nova Tarefa -->
+@if (showTaskModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center" style="background: rgba(0,0,0,0.7); backdrop-filter: blur(4px)">
+    <div class="rounded-2xl w-full mx-4 p-6" style="max-width: 440px; background: var(--color-surface); border: 1px solid var(--color-border)">
+        <div class="flex items-center justify-between mb-5">
+        <h2 class="text-lg font-bold" style="color: var(--color-text-primary)">Nova Tarefa</h2>
+        <button (click)="showTaskModal.set(false)" style="background: var(--color-surface-light); border: none; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; color: var(--color-text-muted); font-size: 16px">✕</button>
+        </div>
+        <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Título *</label>
+        <input [(ngModel)]="taskForm.title" placeholder="Descreva a tarefa..."
+        class="w-full px-3 py-2.5 mb-4 rounded-lg"
+        style="background: var(--color-surface-light); border: 1px solid var(--color-border); color: var(--color-text-primary); outline: none" />
+        <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Responsável</label>
+        <select [(ngModel)]="taskForm.assigneeId" class="w-full px-3 py-2.5 mb-4 rounded-lg"
+        style="background: var(--color-surface-light); border: 1px solid var(--color-border); color: var(--color-text-primary); outline: none">
+        <option [ngValue]="null">Sem responsável</option>
+        @for (u of allUsers(); track u.id) {
+            <option [ngValue]="u.id">{{ u.name }}</option>
+        }
+        </select>
+        <label class="block text-xs font-semibold uppercase tracking-wider mb-1.5" style="color: var(--color-text-secondary)">Prazo</label>
+        <input type="date" [(ngModel)]="taskForm.dueDate" class="w-full px-3 py-2.5 mb-6 rounded-lg"
+        style="background: var(--color-surface-light); border: 1px solid var(--color-border); color: var(--color-text-primary); outline: none" />
+        <div class="flex gap-3">
+        <button (click)="showTaskModal.set(false)" class="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium"
+            style="background: var(--color-surface-light); color: var(--color-text-secondary); border: 1px solid var(--color-border); cursor: pointer">
+            Cancelar
+        </button>
+        <button (click)="submitTask()" [disabled]="savingTask() || !taskForm.title.trim()"
+            class="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold"
+            [style.opacity]="savingTask() || !taskForm.title.trim() ? '0.5' : '1'"
+            style="background: var(--color-primary); color: #000; border: none; cursor: pointer">
+            {{ savingTask() ? 'Criando...' : 'Criar Tarefa' }}
+        </button>
+        </div>
+    </div>
+    </div>
+}
+
+<!-- Delete confirm -->
+@if (showDeleteModal()) {
+    <div class="fixed inset-0 z-50 flex items-center justify-center" style="background: rgba(0,0,0,0.75)">
+    <div class="rounded-2xl w-full max-w-sm mx-4 p-6"
+            style="background: var(--color-surface); border: 1px solid var(--color-border)">
+        <div class="text-3xl mb-4 text-center">⚠️</div>
+        <h3 class="text-lg font-semibold text-center mb-2" style="color: var(--color-text-primary)">Confirmar Exclusão</h3>
+        <p class="text-sm text-center mb-6" style="color: var(--color-text-secondary)">
+        Tem certeza que deseja excluir <strong style="color: var(--color-text-primary)">{{ meeting()?.title }}</strong>?
+        </p>
+        <div class="flex gap-3">
+        <button (click)="showDeleteModal.set(false)" class="flex-1 px-4 py-2.5 rounded-lg text-sm font-medium"
+            style="background: var(--color-surface-light); color: var(--color-text-secondary); border: 1px solid var(--color-border); cursor: pointer">
+            Cancelar
+        </button>
+        <button (click)="executeDelete()" class="flex-1 px-4 py-2.5 rounded-lg text-sm font-semibold"
+            style="background: var(--color-danger); color: #fff; border: none; cursor: pointer">
+            Sim, Excluir
+        </button>
+        </div>
+    </div>
+    </div>
+}

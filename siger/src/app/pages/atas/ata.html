@@ -1,0 +1,106 @@
+<div class="flex flex-col min-h-full">
+    <app-toast />
+
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between px-7 py-5 border-b" style="background: var(--color-surface); border-color: var(--color-border)">
+    <div>
+        <h1 class="text-xl font-bold" style="color: var(--color-text-primary)">Atas</h1>
+        <p class="text-sm mt-0.5" style="color: var(--color-text-muted)">Histórico de atas das reuniões</p>
+    </div>
+    </div>
+
+    <div class="p-7">
+    <!-- Search -->
+    <div class="relative mb-5">
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm" style="color: var(--color-text-muted)">🔍</span>
+        <input type="text" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)"
+        placeholder="Buscar por objetivos ou reunião..."
+        class="w-full pl-10 pr-4 py-3 rounded-xl text-sm"
+        style="background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text-primary); outline: none" />
+    </div>
+
+    <!-- Loading -->
+    @if (loading()) {
+        <div class="flex items-center justify-center py-20 gap-3">
+        <div class="spinner w-5 h-5 rounded-full border-2"
+                style="border-color: var(--color-primary); border-top-color: transparent"></div>
+        <span class="text-sm" style="color: var(--color-text-muted)">Carregando atas...</span>
+        </div>
+    } @else {
+        <div class="flex flex-col gap-3">
+        @for (item of filtered(); track item.minutes.id) {
+            @if(item.meeting.status! === 'CONCLUIDO'){
+                <div class="ata-card rounded-xl p-5"
+                    style="background: var(--color-surface); border: 1px solid var(--color-border)"
+                    (click)="item.minutes.meeting?.id ? goToMeeting(item.minutes.meeting!.id) : null">
+                <div class="flex items-start gap-4">
+
+                    <!-- Icon -->
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-xl"
+                        style="background: rgba(6,182,212,0.1)">
+                    📋
+                    </div>
+                    <div class="flex-1 min-w-0">
+                    <!-- Meeting title -->
+                    <div class="flex items-center gap-2 flex-wrap mb-1">
+                        @if (item.meeting) {
+                        <span class="font-semibold" style="color: var(--color-text-primary)">{{ item.meeting.title }}</span>
+                        <span class="px-2 py-0.5 rounded-full text-xs font-semibold"
+                                [style.background]="statusBg(item.meeting.status!)"
+                                [style.color]="statusColor(item.meeting.status!)">
+                            {{ statusLabel(item.meeting.status!) }}
+                        </span>
+                        } @else {
+                        <span class="font-semibold" style="color: var(--color-text-primary)">Reunião #{{ item.minutes.meeting?.id ?? '?' }}</span>
+                        }
+                    </div>
+
+                    <!-- Objectives -->
+                    @if (item.minutes.objectives) {
+                        <p class="text-sm mb-2 truncate" style="color: var(--color-text-secondary)">
+                        <strong style="color: var(--color-text-muted)">Objetivos:</strong> {{ item.minutes.objectives }}
+                        </p>
+                    }
+
+                    <!-- Decision -->
+                    @if (item.minutes.decision) {
+                        <p class="text-xs truncate" style="color: var(--color-text-muted)">
+                        <strong>Decisão:</strong> {{ item.minutes.decision }}
+                        </p>
+                    }
+
+                    @if (!item.minutes.objectives && !item.minutes.decision) {
+                        <p class="text-sm" style="color: var(--color-text-muted)">Ata sem conteúdo ainda.</p>
+                    }
+
+                    @if (item.meeting.estimatedMeetingDate) {
+                        <div class="flex items-center gap-1 mt-2">
+                        <span class="text-xs" style="color: var(--color-text-muted)">
+                            📅 {{ formatDate(item.meeting!.estimatedMeetingDate) }}
+                        </span>
+                        </div>
+                    }
+                    </div>
+
+                    <div class="shrink-0">
+                    <button class="px-3 py-1.5 rounded-lg text-xs font-medium"
+                        (click) = goToMeeting(item.meeting.id!)
+                        style="background: var(--color-surface-light); color: var(--color-text-secondary); border: 1px solid var(--color-border); cursor: pointer">
+                        Ver reunião →
+                    </button>
+                    </div>
+                </div>
+                </div>
+            }
+        } @empty {
+            <div class="text-center py-20">
+            <div class="text-5xl mb-4">📋</div>
+            <p class="font-medium" style="color: var(--color-text-secondary)">
+                {{ searchText() ? 'Nenhuma ata encontrada.' : 'Nenhuma ata registrada ainda.' }}
+            </p>
+            </div>
+        }
+        </div>
+    }
+    </div>
+</div>

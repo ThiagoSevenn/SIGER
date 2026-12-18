@@ -1,0 +1,120 @@
+spring:
+  application:
+    name: siger-api
+  config:
+    import: optional:file:.env[.properties]
+
+  security:
+    token:
+      secret: ${JWT_SECRET}
+      access-token-expiration: 900      # 15 minutos (em segundos)
+      refresh-token-expiration: 604800  # 7 dias (em segundos)
+
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      schema: bd_siger
+      connection-timeout: 20000
+      minimum-idle: 2
+      maximum-pool-size: 4
+      idle-timeout: 20000
+      max-lifetime: 600000
+
+  jpa:
+    database: postgresql
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: false
+    open-in-view: true
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        "[format_sql]": true
+        "[default_schema]": bd_siger
+        jdbc:
+          "[time_zone]": America/Sao_Paulo
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    schemas: bd_siger
+    default-schema: bd_siger
+    create-schemas: true
+
+  jackson:
+    time-zone: America/Sao_Paulo
+
+  mail:
+    host: sandbox.smtp.mailtrap.io
+    port: 2525
+    username: ${USERNAME_MAIL_TRAP}
+    password: ${PASSWORD_MAIL_TRAP}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+  gemini:
+    api:
+      key: ${GEMINI_API_KEY}
+
+  audio:
+    dir: ${AUDIO_DIR:./data/meeting-audio}
+
+  transcription:
+    api-key: ${GEMINI_API_KEY}
+    model: ${TRANSCRIPTION_MODEL:gemini-2.5-flash}
+    language: pt-BR
+
+
+server:
+  port: ${PORT:10000}
+  address: 0.0.0.0
+  max-http-request-header-size: 10MB
+  tomcat:
+    max-swallow-size: 10MB
+    threads:
+      max: 200
+  servlet:
+    context-path: /api
+
+springdoc:
+  swagger-ui:
+    oauth:
+      client-id: siger-swagger
+      client-secret: manga
+      use-pkce-with-authorization-code-grant: true
+      use-basic-authentication-with-access-code-grant: true
+
+sendgrid:
+  api-key: ${SENDGRID_API_KEY}
+  email-from: ${SENDGRIP_EMAIL_FROM}
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:4200}
+  backend-url: ${BACKEND:http://localhost:8080/api}
+  reminders:
+    grace-minutes: 10   # tolerância de atraso para enviar um lembrete devido
+
+management:
+  endpoints:
+    enabled-by-default: false
+    web:
+      exposure:
+        include: 'info,metrics,health'
+  info:
+    env:
+      enabled: true
+  endpoint:
+    info:
+      enabled: true
+    metrics:
+      enabled: true
+    health:
+      enabled: true
+      show-details: always

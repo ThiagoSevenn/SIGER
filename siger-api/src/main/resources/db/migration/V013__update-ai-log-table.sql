@@ -1,0 +1,2 @@
+ALTER TABLE bd_siger.tb_ai_log
+ALTER COLUMN input TYPE VARCHAR(2550);

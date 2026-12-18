@@ -1,0 +1,57 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:siger_test;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+    hibernate:
+      ddl-auto: create-drop
+    properties:
+      hibernate:
+        default_schema: PUBLIC
+
+  flyway:
+    enabled: false
+
+  audio:
+    dir: ./target/test-audio
+
+  security:
+    token:
+      secret: "chave-de-teste-siger-2026-chave-de-teste-siger"
+      access-token-expiration: 900
+      refresh-token-expiration: 604800
+
+  gemini:
+    api:
+      key: "fake-gemini-api-key-for-tests"
+
+  transcription:
+    api-key: "fake-gemini-api-key-for-tests"
+    model: gemini-2.5-flash
+    language: pt-BR
+
+  mail:
+    host: localhost
+    port: 2525
+    username: test
+    password: test
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
+sendgrid:
+  api-key: "fake-sendgrid-key-for-tests"
+  email-from: "test@example.com"
+
+app:
+  frontend-url: "http://localhost:4200"
+  backend-url: "http://localhost:8080/api"
+  reminders:
+    grace-minutes: 10
